@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
   <div class="metric"><small>Por ano (365 dias)</small><strong id="year">—</strong></div>
   <div class="metric"><small>Taxa diária observada</small><strong id="dailyRate">—</strong></div>
  </div>
- <p class="note">A projeção principal usa juros compostos diariamente a partir da taxa implícita no rendimento de um dia. Hora, semana, mês e ano são equivalências estimadas, não promessa de crédito nesses intervalos.</p>
+ <p class="note">A projeção considera apenas dias úteis bancários. A taxa observada é uma aproximação baseada no rendimento informado; hora, semana, mês e ano são equivalências estimadas.</p>
 </section>
 <section class="panel hero">
  <h2>🎯 Saldo projetado na data escolhida</h2>
@@ -82,10 +82,10 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
   <tbody id="comparison"></tbody>
  </table>
  </div>
- <p class="note">Para o CDB, a estimativa considera apenas dias úteis e capitalização diária. Para o RDB, usa a taxa diária observada como se ela se repetisse todos os dias corridos. Produtos reais podem ter regras de crédito, tributação, carência e calendário diferentes.</p>
+ <p class="note">RDB e CDB são projetados com a mesma contagem de dias úteis bancários. O calendário inclui fins de semana e feriados bancários nacionais; feriados estaduais, municipais ou extraordinários podem não estar contemplados.</p>
 </section>
 <footer>
-<strong>Importante:</strong> isto é uma calculadora de estimativa, não uma consulta ao saldo da instituição. O rendimento de R$ 5,88 em um dia pode incluir arredondamento, horário de corte ou regras específicas do produto. O valor futuro real pode divergir.
+<strong>Importante:</strong> isto é uma calculadora de estimativa, não uma consulta ao saldo da instituição. O rendimento de R$ 5,88 em um dia útil pode incluir arredondamento, horário de corte ou regras específicas do produto. O calendário é uma aproximação nacional e o valor futuro real pode divergir.
 </footer>
 </main>
 <script>
@@ -97,6 +97,55 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  const pct = n => Number.isFinite(n) ? (n*100).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3})+'%' : '—';
  const num = id => Number($(id).value);
  const dateISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ // Datas UTC evitam erros de fuso horário ao percorrer o calendário.
+ const parseDate = value => {
+  const [y,m,d] = value.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1,d));
+ };
+ const addDays = (date, amount) => {
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate()+amount);
+  return result;
+ };
+ // Computus gregoriano: calcula a data do domingo de Páscoa.
+ function easterSunday(year){
+  const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4;
+  const f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3);
+  const h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4;
+  const l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;
+  return new Date(Date.UTC(year,month-1,day));
+ }
+ // Feriados bancários nacionais recorrentes. Não inclui feriados locais ou extraordinários.
+ function bankHolidays(year){
+  const dates = new Set([
+   `${year}-01-01`, `${year}-04-21`, `${year}-05-01`,
+   `${year}-09-07`, `${year}-10-12`, `${year}-11-02`,
+   `${year}-11-15`, `${year}-11-20`, `${year}-12-25`,
+   `${year}-12-31`
+  ]);
+  const easter=easterSunday(year);
+  // Carnaval: segunda e terça; Sexta-feira Santa; Corpus Christi.
+  for(const offset of [-48,-47,-2,60]){
+   dates.add(dateISO(addDays(easter,offset)));
+  }
+  return dates;
+ }
+ function isBankBusinessDay(date){
+  const weekday=date.getUTCDay();
+  if(weekday===0 || weekday===6) return false;
+  const holidays=bankHolidays(date.getUTCFullYear());
+  return !holidays.has(dateISO(date));
+ }
+ // Conta dias úteis de forma inclusiva: o dia inicial também pode render.
+ function countBusinessDays(startDate,endDate){
+  if(endDate<startDate) return 0;
+  let count=0;
+  for(let date=new Date(startDate);date<=endDate;date=addDays(date,1)){
+   if(isBankBusinessDay(date)) count++;
+  }
+  return count;
+ }
  const today = new Date(); const localToday = dateISO(today);
  const saved = (()=>{try{return JSON.parse(localStorage.getItem('rdb-calculator-v1')||'null')}catch(e){return null}})();
  $('start').value = saved?.start || localToday;
@@ -112,28 +161,30 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
   const start=$('start').value, target=$('target').value;
   if(!(p>0) || !(gain>=0) || !(bd>0) || !start || !target){return}
   const daily=gain/p;
-  const rdbAnnual=Math.pow(1+daily,365)-1;
+  const rdbAnnual=Math.pow(1+daily,bd)-1;
   const cdiDaily=Math.pow(1+cdi,1/bd)-1;
-  const days=Math.max(0,Math.round((new Date(target+'T12:00:00')-new Date(start+'T12:00:00'))/86400000));
-  const rdbTotal=p*Math.pow(1+daily,days);
+  const startDate=parseDate(start), targetDate=parseDate(target);
+  const calendarDays=Math.max(0,Math.round((targetDate-startDate)/86400000));
+  const businessDays=countBusinessDays(startDate,targetDate);
+  const rdbTotal=p*Math.pow(1+daily,businessDays);
   const rdbGain=rdbTotal-p;
-  const businessDays=Math.round(days*bd/365);
   const cdbTotal=p*Math.pow(1+cdiDaily,businessDays);
   $('hour').textContent=money(p*(Math.pow(1+daily,1/24)-1));
   $('day').textContent=money(gain);
-  $('week').textContent=money(p*(Math.pow(1+daily,7)-1));
-  $('month').textContent=money(p*(Math.pow(1+daily,30)-1));
-  $('year').textContent=money(p*(Math.pow(1+daily,365)-1));
+  $('week').textContent=money(p*(Math.pow(1+daily,countBusinessDays(startDate,addDays(startDate,6)))-1));
+  $('month').textContent=money(p*(Math.pow(1+daily,countBusinessDays(startDate,addDays(startDate,29)))-1));
+  $('year').textContent=money(p*(Math.pow(1+daily,countBusinessDays(startDate,addDays(startDate,364)))-1));
   $('dailyRate').textContent=pct(daily);
-  $('days').textContent=days.toLocaleString('pt-BR')+' dias corridos';
+  $('days').textContent=businessDays.toLocaleString('pt-BR')+' dias úteis';
   $('profit').textContent=money(rdbGain); $('total').textContent=money(rdbTotal);
-  $('projectionNote').textContent=`De ${new Date(start+'T12:00:00').toLocaleDateString('pt-BR')} até ${new Date(target+'T12:00:00').toLocaleDateString('pt-BR')}. A conta considera ${days} períodos diários de capitalização.`;
+  $('projectionNote').textContent=`De ${parseDate(start).toLocaleDateString('pt-BR',{timeZone:'UTC'})} até ${parseDate(target).toLocaleDateString('pt-BR',{timeZone:'UTC'})}: ${calendarDays} dias corridos no calendário, dos quais ${businessDays} são dias úteis bancários considerados na capitalização.`;
   $('rdbAnnual').textContent=pct(rdbAnnual);
   $('cdbDaily').textContent=pct(cdiDaily);
   $('rateDiff').textContent=pct(rdbAnnual-cdi);
-  const horizons=[['1 dia',1,1],['7 dias',7,Math.round(7*bd/365)],['30 dias',30,Math.round(30*bd/365)],['1 ano',365,bd]];
-  $('comparison').innerHTML=horizons.map(([label,rd,cd])=>{
-   const a=p*Math.pow(1+daily,rd), b=p*Math.pow(1+cdiDaily,cd);
+  const horizons=[['1 dia',1],['7 dias',7],['30 dias',30],['1 ano',365]];
+  $('comparison').innerHTML=horizons.map(([label,span])=>{
+   const periods=countBusinessDays(startDate,addDays(startDate,span-1));
+   const a=p*Math.pow(1+daily,periods), b=p*Math.pow(1+cdiDaily,periods);
    return `<tr><td>${label}</td><td>${money(a)}</td><td>${money(b)}</td><td class="${a>=b?'goodtext':''}">${money(a-b)}</td></tr>`;
   }).join('');
   $('cdiStatus').textContent=`Com CDI de ${pct(cdi)} a.a., o CDB 100% CDI equivale a aproximadamente ${pct(cdiDaily)} por dia útil, antes de impostos.`;

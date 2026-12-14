@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>RDB Resgate Imediato · Calculadora</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#191f2b;--panel2:#202939;--text:#eef3fb;--muted:#aab6c8;--line:#303b4d;--accent:#9ce6c1;--accent2:#a9c7ff;--warn:#ffd28a;--bad:#ff9b9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 90% -10%,#24364a 0,transparent 60%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1000px;margin:auto;padding:28px 18px 56px}header{margin-bottom:22px}h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.1;margin:0 0 8px}h2{font-size:1.08rem;margin:0 0 15px}p{margin:6px 0;color:var(--muted)}.tag{display:inline-block;color:#10241c;background:var(--accent);font-size:.75rem;font-weight:800;padding:3px 9px;border-radius:99px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.panel{background:linear-gradient(145deg,var(--panel),#171d27);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:.83rem;color:var(--muted);margin-bottom:5px}input{width:100%;border:1px solid var(--line);background:#0f1520;color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;min-width:0}input:focus{outline:2px solid var(--accent2);outline-offset:1px}
+.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}.metric small{display:block;color:var(--muted);font-size:.78rem}.metric strong{display:block;font-size:clamp(1.05rem,2.8vw,1.5rem);overflow-wrap:anywhere;margin-top:4px}.hero{border-color:#416b5a;background:linear-gradient(135deg,#1d342d,#1a2530)}.hero strong{color:var(--accent);font-size:clamp(1.5rem,4vw,2.2rem)}
+.note{font-size:.82rem;color:var(--muted)}.status{font-size:.82rem;padding:9px 11px;border-radius:9px;background:#222d3b;color:var(--muted);margin-top:12px}.status.warn{color:var(--warn)}.status.good{color:var(--accent)}
+button{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer}button:hover{border-color:var(--accent2)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 7px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-size:.8rem;color:var(--muted);font-weight:600}
+.goodtext{color:var(--accent)}.muted{color:var(--muted)}footer{margin-top:24px;color:var(--muted);font-size:.8rem}
+@media(max-width:650px){.grid,.fields{grid-template-columns:1fr}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:22px 13px 40px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <span class="tag">CALCULADORA LOCAL · SEM SERVIDOR</span>
+ <h1>RDB Resgate Imediato</h1>
+ <p>Projeção do rendimento observado, comparação com CDB a 100% do CDI e estimativa do saldo em uma data futura.</p>
+</header>
+<section class="grid">
+ <div class="panel">
+  <h2>💰 Seu depósito</h2>
+  <div class="fields">
+   <div><label for="principal">Valor depositado (R$)</label><input id="principal" type="number" min="0" step="0.01" value="11575.63"></div>
+   <div><label for="start">Data inicial do depósito</label><input id="start" type="date"></div>
+   <div><label for="observed">Rendimento observado em 1 dia (R$)</label><input id="observed" type="number" min="0" step="0.01" value="5.88"></div>
+   <div><label for="target">Projetar saldo até</label><input id="target" type="date"></div>
+  </div>
+  <div class="status" id="storageStatus">As alterações são salvas automaticamente neste navegador.</div>
+  <div class="actions"><button id="reset" type="button">Restaurar valores iniciais</button><button id="export" type="button">Exportar configuração</button><button id="import" type="button">Importar configuração</button><input id="importFile" type="file" accept="application/json" hidden></div>
+ </div>
+ <div class="panel">
+  <h2>📈 Comparação com CDB 100% CDI</h2>
+  <div class="fields">
+   <div><label for="cdi">CDI anual (% a.a.)</label><input id="cdi" type="number" min="0" step="0.01" value="14.9"></div>
+   <div><label for="businessDays">Dias úteis por ano</label><input id="businessDays" type="number" min="1" max="366" step="1" value="252"></div>
+  </div>
+  <p class="note">Informe/atualize o CDI anual vigente. A comparação usa capitalização em dias úteis (252 por ano), antes de impostos e taxas.</p>
+  <div class="status" id="cdiStatus">CDB 100% CDI é uma referência matemática; a rentabilidade líquida depende de IR, IOF e condições do produto.</div>
+ </div>
+</section>
+<section class="panel">
+ <h2>⚡ Quanto rende o RDB, pela taxa observada?</h2>
+ <div class="metric-grid">
+  <div class="metric"><small>Por hora (média)</small><strong id="hour">—</strong></div>
+  <div class="metric"><small>Por dia</small><strong id="day">—</strong></div>
+  <div class="metric"><small>Por semana (7 dias)</small><strong id="week">—</strong></div>
+  <div class="metric"><small>Por mês (30 dias)</small><strong id="month">—</strong></div>
+  <div class="metric"><small>Por ano (365 dias)</small><strong id="year">—</strong></div>
+  <div class="metric"><small>Taxa diária observada</small><strong id="dailyRate">—</strong></div>
+ </div>
+ <p class="note">A projeção principal usa juros compostos diariamente a partir da taxa implícita no rendimento de um dia. Hora, semana, mês e ano são equivalências estimadas, não promessa de crédito nesses intervalos.</p>
+</section>
+<section class="panel hero">
+ <h2>🎯 Saldo projetado na data escolhida</h2>
+ <div class="metric-grid">
+  <div class="metric"><small>Data de referência</small><strong id="days">—</strong></div>
+  <div class="metric"><small>Rendimento acumulado</small><strong id="profit">—</strong></div>
+  <div class="metric"><small>Saldo estimado</small><strong id="total">—</strong></div>
+ </div>
+ <p class="note" id="projectionNote"></p>
+</section>
+<section class="panel">
+ <h2>🆚 RDB observado × CDB a 100% CDI</h2>
+ <div class="metric-grid">
+  <div class="metric"><small>RDB: taxa anual equivalente</small><strong id="rdbAnnual">—</strong></div>
+  <div class="metric"><small>CDB: taxa diária equivalente</small><strong id="cdbDaily">—</strong></div>
+  <div class="metric"><small>Diferença de taxa anual</small><strong id="rateDiff">—</strong></div>
+ </div>
+ <div style="overflow-x:auto;margin-top:14px">
+ <table>
+  <thead><tr><th>Horizonte</th><th>RDB observado</th><th>CDB 100% CDI</th><th>Diferença</th></tr></thead>
+  <tbody id="comparison"></tbody>
+ </table>
+ </div>
+ <p class="note">Para o CDB, a estimativa considera apenas dias úteis e capitalização diária. Para o RDB, usa a taxa diária observada como se ela se repetisse todos os dias corridos. Produtos reais podem ter regras de crédito, tributação, carência e calendário diferentes.</p>
+</section>
+<footer>
+<strong>Importante:</strong> isto é uma calculadora de estimativa, não uma consulta ao saldo da instituição. O rendimento de R$ 5,88 em um dia pode incluir arredondamento, horário de corte ou regras específicas do produto. O valor futuro real pode divergir.
+</footer>
+</main>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const ids = ['principal','start','observed','target','cdi','businessDays'];
+ const initial = {principal:'11575.63',observed:'5.88',cdi:'14.9',businessDays:'252'};
+ const money = n => Number.isFinite(n) ? n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : '—';
+ const pct = n => Number.isFinite(n) ? (n*100).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3})+'%' : '—';
+ const num = id => Number($(id).value);
+ const dateISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ const today = new Date(); const localToday = dateISO(today);
+ const saved = (()=>{try{return JSON.parse(localStorage.getItem('rdb-calculator-v1')||'null')}catch(e){return null}})();
+ $('start').value = saved?.start || localToday;
+ $('target').value = saved?.target || localToday;
+ for (const [k,v] of Object.entries(initial)) $(k).value = saved?.[k] ?? v;
+ function save(){
+  try { const data={}; ids.forEach(id=>data[id]=$(id).value); localStorage.setItem('rdb-calculator-v1',JSON.stringify(data));
+   $('storageStatus').textContent='✓ Configuração salva automaticamente neste navegador (localStorage).';$('storageStatus').className='status good';
+  } catch(e){$('storageStatus').textContent='⚠ Este navegador não permite gravar localStorage neste endereço. Use Exportar configuração para guardar seus dados.';$('storageStatus').className='status warn';}
+ }
+ function calculate(){
+  const p=num('principal'), gain=num('observed'), cdi=num('cdi')/100, bd=num('businessDays');
+  const start=$('start').value, target=$('target').value;
+  if(!(p>0) || !(gain>=0) || !(bd>0) || !start || !target){return}
+  const daily=gain/p;
+  const rdbAnnual=Math.pow(1+daily,365)-1;
+  const cdiDaily=Math.pow(1+cdi,1/bd)-1;
+  const days=Math.max(0,Math.round((new Date(target+'T12:00:00')-new Date(start+'T12:00:00'))/86400000));
+  const rdbTotal=p*Math.pow(1+daily,days);
+  const rdbGain=rdbTotal-p;
+  const businessDays=Math.round(days*bd/365);
+  const cdbTotal=p*Math.pow(1+cdiDaily,businessDays);
+  $('hour').textContent=money(p*(Math.pow(1+daily,1/24)-1));
+  $('day').textContent=money(gain);
+  $('week').textContent=money(p*(Math.pow(1+daily,7)-1));
+  $('month').textContent=money(p*(Math.pow(1+daily,30)-1));
+  $('year').textContent=money(p*(Math.pow(1+daily,365)-1));
+  $('dailyRate').textContent=pct(daily);
+  $('days').textContent=days.toLocaleString('pt-BR')+' dias corridos';
+  $('profit').textContent=money(rdbGain); $('total').textContent=money(rdbTotal);
+  $('projectionNote').textContent=`De ${new Date(start+'T12:00:00').toLocaleDateString('pt-BR')} até ${new Date(target+'T12:00:00').toLocaleDateString('pt-BR')}. A conta considera ${days} períodos diários de capitalização.`;
+  $('rdbAnnual').textContent=pct(rdbAnnual);
+  $('cdbDaily').textContent=pct(cdiDaily);
+  $('rateDiff').textContent=pct(rdbAnnual-cdi);
+  const horizons=[['1 dia',1,1],['7 dias',7,Math.round(7*bd/365)],['30 dias',30,Math.round(30*bd/365)],['1 ano',365,bd]];
+  $('comparison').innerHTML=horizons.map(([label,rd,cd])=>{
+   const a=p*Math.pow(1+daily,rd), b=p*Math.pow(1+cdiDaily,cd);
+   return `<tr><td>${label}</td><td>${money(a)}</td><td>${money(b)}</td><td class="${a>=b?'goodtext':''}">${money(a-b)}</td></tr>`;
+  }).join('');
+  $('cdiStatus').textContent=`Com CDI de ${pct(cdi)} a.a., o CDB 100% CDI equivale a aproximadamente ${pct(cdiDaily)} por dia útil, antes de impostos.`;
+ }
+ ids.forEach(id=>$(id).addEventListener('input',()=>{save();calculate()}));
+ ['start','target'].forEach(id=>$(id).addEventListener('change',()=>{save();calculate()}));
+ $('reset').addEventListener('click',()=>{for(const [k,v] of Object.entries(initial))$(k).value=v;$('start').value=localToday;$('target').value=localToday;save();calculate()});
+ $('export').addEventListener('click',()=>{const data={};ids.forEach(id=>data[id]=$(id).value);const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rdb-calculator-config.json';a.click();URL.revokeObjectURL(a.href)});
+ $('import').addEventListener('click',()=>$('importFile').click());
+ $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());ids.forEach(id=>{if(data[id]!==undefined)$(id).value=data[id]});save();calculate()}catch(err){alert('Não foi possível importar esse arquivo JSON.')}e.target.value=''});
+ save(); calculate();
+})();
+</script>
+</body>
+</html>

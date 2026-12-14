@@ -449,7 +449,14 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  function calculate(){
   const p=num('principal'), gain=num('observed'), cdi=num('cdi')/100, bd=num('businessDays');
   const start=$('start').value, target=$('target').value;
-  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseDate(value).getTime()) && dateISO(parseDate(value))===value;
+  // Valida datas em UTC: dateISO() usa horário local para preencher "hoje".
+  // Compará-la com parseDate() (UTC) deslocava a data em fusos negativos, como o de Brasília.
+  const validDate = value => {
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+   const [year,month,day]=value.split('-').map(Number);
+   const parsed=parseDate(value);
+   return parsed.getUTCFullYear()===year && parsed.getUTCMonth()+1===month && parsed.getUTCDate()===day;
+  };
   if(!(p>0) || !(gain>=0) || !(bd>0) || !Number.isFinite(cdi) || !validDate(start) || !validDate(target)){
    ['hour','day','week','month','year','dailyRate','days','profit','total','rdbAnnual','cdbDaily','rateDiff'].forEach(id=>$(id).textContent='—');
    $('projectionNote').textContent='Confira o valor depositado, o rendimento, o CDI e as duas datas. Use datas válidas no formato do seletor.';

@@ -218,6 +218,28 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
     "source": "Preço observado em coleta de mercado (13/12/2026)",
     "url": "https://radardosprodutos.com.br/dados/preco-mercado",
     "date": "2026-12-13"
+  },
+  {
+    "id": "ice-cream-cone",
+    "name": "Sorvete de casquinha",
+    "detail": "1 casquinha",
+    "price": 7,
+    "category": "Lanche",
+    "source": "Preço de referência informado pela usuária",
+    "url": "https://www.google.com/search?q=pre%C3%A7o+sorvete+casquinha+Brasil",
+    "date": "2026-12-14"
+  },
+  {
+    "id": "chocolate-milk-carton",
+    "name": "Achocolatado de caixinha",
+    "detail": "Caixinha individual",
+    "price": 3,
+    "priceMin": 2,
+    "priceMax": 4,
+    "category": "Bebida",
+    "source": "Faixa de preço informada pela usuária; preço médio de referência calculado em R$ 3,00",
+    "url": "https://www.google.com/search?q=achocolatado+caixinha+pre%C3%A7o",
+    "date": "2026-12-14"
   }
 ]
 </script>
@@ -319,14 +341,28 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    renderShoppingMessage('Seu rendimento ainda não alcança o preço de referência do produto mais barato do catálogo. Continue acompanhando a projeção!');
    return;
   }
+  const cheapestOtherPrice = item => Math.min(...productCatalog.filter(other=>other.id!==item.id).map(other=>other.price));
   for(const item of matches){
    const card=document.createElement('article');card.className='product-card';
    const title=document.createElement('strong');title.textContent=item.name;
    const detail=document.createElement('small');detail.textContent=item.detail+' · '+item.category;
-   const price=document.createElement('strong');price.textContent=money(item.price);
-   const source=document.createElement('a');source.href=item.url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Ver fonte do preço';
+   const price=document.createElement('strong');
+   price.textContent=item.priceMin!==undefined&&item.priceMax!==undefined
+    ? money(item.price)+' (faixa '+money(item.priceMin)+' a '+money(item.priceMax)+')'
+    : money(item.price);
+   const remaining=profit-item.price;
+   const balance=document.createElement('small');balance.textContent='Sobra estimada: '+money(remaining);
+   card.append(title,detail,price,balance);
+   // Avisa quando o saldo restante não alcança nem o produto mais barato diferente deste.
+   if(remaining<cheapestOtherPrice(item)){
+    const warning=document.createElement('small');
+    warning.textContent='⚠️ Se comprar este produto, não caberá nenhum outro produto da lista no orçamento restante.';
+    warning.style.color='var(--warn)';
+    card.appendChild(warning);
+   }
+   const source=document.createElement('a');source.href=item.url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Ver referência';
    const date=document.createElement('small');date.textContent='Referência: '+item.date;
-   card.append(title,detail,price,source,date);
+   card.append(source,date);
    container.appendChild(card);
   }
   $('shoppingStatus').textContent=`${matches.length} de ${productCatalog.length} produtos cabem no rendimento estimado. Catálogo local: nenhuma API foi consultada.`;

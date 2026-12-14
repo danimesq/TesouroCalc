@@ -15,8 +15,8 @@ label{display:block;font-size:.83rem;color:var(--muted);margin-bottom:5px}input{
 .note{font-size:.82rem;color:var(--muted)}.status{font-size:.82rem;padding:9px 11px;border-radius:9px;background:#222d3b;color:var(--muted);margin-top:12px}.status.warn{color:var(--warn)}.status.good{color:var(--accent)}
 button{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer}button:hover{border-color:var(--accent2)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 7px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-size:.8rem;color:var(--muted);font-weight:600}
-.goodtext{color:var(--accent)}.muted{color:var(--muted)}footer{margin-top:24px;color:var(--muted);font-size:.8rem}
-@media(max-width:650px){.grid,.fields{grid-template-columns:1fr}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:22px 13px 40px}.panel{padding:15px}}
+.goodtext{color:var(--accent)}.muted{color:var(--muted)}footer{margin-top:24px;color:var(--muted);font-size:.8rem}.shopping-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-card{display:flex;flex-direction:column;gap:7px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.product-card a{color:var(--accent2);text-decoration:none;font-size:.88rem;overflow-wrap:anywhere}.product-card a:hover{text-decoration:underline}.product-card strong{font-size:1.05rem;color:var(--accent)}.product-card small{color:var(--muted)}
+@media(max-width:650px){.grid,.fields,.shopping-grid{grid-template-columns:1fr}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:22px 13px 40px}.panel{padding:15px}}
 </style>
 </head>
 <body>
@@ -83,6 +83,15 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  </table>
  </div>
  <p class="note">RDB e CDB são projetados com a mesma contagem de dias úteis bancários. O calendário inclui fins de semana e feriados bancários nacionais; feriados estaduais, municipais ou extraordinários podem não estar contemplados.</p>
+</section>
+<section class="panel" id="shoppingWidget">
+ <h2>🛒 O que seu rendimento compra?</h2>
+ <p class="note" id="shoppingIntro">Buscando produtos com preços próximos ou inferiores ao lucro projetado para o período selecionado…</p>
+ <div id="shoppingResults" class="shopping-grid" aria-live="polite">
+  <p class="note">Aguarde: consultando referências de preço.</p>
+ </div>
+ <p class="note" id="shoppingStatus">Os valores são preços anunciados no Mercado Livre, podem mudar e não incluem necessariamente frete.</p>
+ <p class="note">Fonte: <a href="https://developers.mercadolivre.com.br/pt_br/escolha-tipo-de-servico/itens-e-buscas" target="_blank" rel="noopener noreferrer">API pública de busca do Mercado Livre</a>. Exibimos somente anúncios com preço até o lucro estimado no intervalo escolhido.</p>
 </section>
 <footer>
 <strong>Importante:</strong> isto é uma calculadora de estimativa, não uma consulta ao saldo da instituição. O rendimento de R$ 5,88 em um dia útil pode incluir arredondamento, horário de corte ou regras específicas do produto. O calendário é uma aproximação nacional e o valor futuro real pode divergir.
@@ -156,6 +165,68 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    $('storageStatus').textContent='✓ Configuração salva automaticamente neste navegador (localStorage).';$('storageStatus').className='status good';
   } catch(e){$('storageStatus').textContent='⚠ Este navegador não permite gravar localStorage neste endereço. Use Exportar configuração para guardar seus dados.';$('storageStatus').className='status warn';}
  }
+ // Busca anúncios reais e filtra apenas os que cabem no lucro estimado do período.
+ let shoppingTimer=null, shoppingController=null, lastShoppingKey='';
+ const productQueries=['café 250g','leite 1 litro','arroz 1kg','óleo de soja 900ml','mouse usb','fone de ouvido'];
+ const formatDate = value => parseDate(value).toLocaleDateString('pt-BR',{timeZone:'UTC'});
+ function renderShoppingMessage(message){
+  $('shoppingResults').replaceChildren();
+  const p=document.createElement('p');p.className='note';p.textContent=message;
+  $('shoppingResults').appendChild(p);
+ }
+ function scheduleShoppingLookup(profit,start,target){
+  const key=[profit.toFixed(2),start,target].join('|');
+  $('shoppingIntro').textContent=`Lucro estimado de ${money(profit)} entre ${formatDate(start)} e ${formatDate(target)}. Procurando produtos que custem até esse valor…`;
+  if(key===lastShoppingKey) return;
+  clearTimeout(shoppingTimer);
+  shoppingTimer=setTimeout(()=>lookupComparableProducts(profit,key),650);
+ }
+ async function lookupComparableProducts(profit,key){
+  if(shoppingController) shoppingController.abort();
+  shoppingController=new AbortController();
+  const signal=shoppingController.signal;
+  lastShoppingKey=key;
+  if(!(profit>0.01)){
+   renderShoppingMessage('Ainda não há lucro positivo nesse intervalo para comparar com preços de produtos.');
+   return;
+  }
+  renderShoppingMessage('Consultando anúncios do Mercado Livre…');
+  try{
+   const batches=await Promise.all(productQueries.map(async query=>{
+    const url=new URL('https://api.mercadolibre.com/sites/MLB/search');
+    url.searchParams.set('q',query);url.searchParams.set('limit','12');
+    const response=await fetch(url,{signal,headers:{'Accept':'application/json'}});
+    if(!response.ok) throw new Error('API respondeu HTTP '+response.status);
+    const data=await response.json();
+    return (data.results||[]).map(item=>({...item,searchQuery:query}));
+   }));
+   const unique=new Map();
+   for(const item of batches.flat()){
+    const price=Number(item.price);
+    if(!Number.isFinite(price)||price<=0||price>profit||!item.permalink||!item.title) continue;
+    if(!unique.has(item.id||item.permalink)) unique.set(item.id||item.permalink,item);
+   }
+   const matches=[...unique.values()].sort((a,b)=>Number(b.price)-Number(a.price)).slice(0,8);
+   const container=$('shoppingResults');container.replaceChildren();
+   if(!matches.length){
+    renderShoppingMessage('Não encontrei anúncios dentro desse orçamento nas categorias consultadas. Tente um período com lucro maior.');
+    $('shoppingStatus').textContent='Busca feita agora. Os resultados dependem da disponibilidade e das restrições da API.';
+    return;
+   }
+   for(const item of matches){
+    const card=document.createElement('article');card.className='product-card';
+    const link=document.createElement('a');link.href=item.permalink;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title;
+    const price=document.createElement('strong');price.textContent=money(Number(item.price));
+    const detail=document.createElement('small');detail.textContent=`Busca: ${item.searchQuery} · ${item.seller?.nickname||'Mercado Livre'}`;
+    card.append(link,price,detail);container.appendChild(card);
+   }
+   $('shoppingStatus').textContent=`Atualizado em ${new Date().toLocaleString('pt-BR')}. ${matches.length} anúncio(s) encontrados até o valor do lucro estimado. Frete não incluído.`;
+  }catch(error){
+   if(error.name==='AbortError') return;
+   renderShoppingMessage('Não foi possível consultar os preços agora. A API pode estar indisponível ou bloquear a consulta direta pelo navegador. Tente novamente mais tarde.');
+   $('shoppingStatus').textContent='Falha na consulta: '+error.message+'. Nenhum preço foi inventado ou exibido como atual.';
+  }
+ }
  function calculate(){
   const p=num('principal'), gain=num('observed'), cdi=num('cdi')/100, bd=num('businessDays');
   const start=$('start').value, target=$('target').value;
@@ -188,6 +259,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    return `<tr><td>${label}</td><td>${money(a)}</td><td>${money(b)}</td><td class="${a>=b?'goodtext':''}">${money(a-b)}</td></tr>`;
   }).join('');
   $('cdiStatus').textContent=`Com CDI de ${pct(cdi)} a.a., o CDB 100% CDI equivale a aproximadamente ${pct(cdiDaily)} por dia útil, antes de impostos.`;
+  scheduleShoppingLookup(rdbGain,start,target);
  }
  ids.forEach(id=>$(id).addEventListener('input',()=>{save();calculate()}));
  ['start','target'].forEach(id=>$(id).addEventListener('change',()=>{save();calculate()}));

@@ -431,7 +431,15 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
     warning.style.color='var(--warn)';
     card.appendChild(warning);
    }
-   if(item.category==='Eletrônicos'){\n    const alchemazon=document.createElement('a');\n    const params=new URLSearchParams({product:item.name,amount:item.price.toFixed(2)});\n    alchemazon.href='https://danimesq.github.io/alchemazon/?'+params.toString();\n    alchemazon.target='_blank';alchemazon.rel='noopener noreferrer';\n    alchemazon.textContent='Simular empréstimo no Alchemazon ↗';\n    card.appendChild(alchemazon);\n   }\n   const source=document.createElement('a');source.href=item.url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Ver referência';
+   if(item.category==='Eletrônicos'){
+    const alchemazon=document.createElement('a');
+    const params=new URLSearchParams({product:item.name,amount:item.price.toFixed(2)});
+    alchemazon.href='https://danimesq.github.io/alchemazon/?'+params.toString();
+    alchemazon.target='_blank';alchemazon.rel='noopener noreferrer';
+    alchemazon.textContent='Simular empréstimo no Alchemazon ↗';
+    card.appendChild(alchemazon);
+   }
+   const source=document.createElement('a');source.href=item.url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Ver referência';
    const date=document.createElement('small');date.textContent='Referência: '+item.date;
    card.append(source,date);
    container.appendChild(card);
@@ -441,7 +449,14 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  function calculate(){
   const p=num('principal'), gain=num('observed'), cdi=num('cdi')/100, bd=num('businessDays');
   const start=$('start').value, target=$('target').value;
-  if(!(p>0) || !(gain>=0) || !(bd>0) || !start || !target){return}
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseDate(value).getTime()) && dateISO(parseDate(value))===value;
+  if(!(p>0) || !(gain>=0) || !(bd>0) || !Number.isFinite(cdi) || !validDate(start) || !validDate(target)){
+   ['hour','day','week','month','year','dailyRate','days','profit','total','rdbAnnual','cdbDaily','rateDiff'].forEach(id=>$(id).textContent='—');
+   $('projectionNote').textContent='Confira o valor depositado, o rendimento, o CDI e as duas datas. Use datas válidas no formato do seletor.';
+   $('comparison').replaceChildren();
+   renderShoppingMessage('Informe valores e datas válidos para comparar os produtos com o rendimento.');
+   return;
+  }
   const daily=gain/p;
   const rdbAnnual=Math.pow(1+daily,bd)-1;
   const cdiDaily=Math.pow(1+cdi,1/bd)-1;

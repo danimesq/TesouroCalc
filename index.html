@@ -397,7 +397,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
   const p=document.createElement('p');p.className='note';p.textContent=message;
   $('shoppingResults').appendChild(p);
  }
- function renderProductCatalog(profit,start,target){
+ function renderProductCatalog(profit,start,target,principal){
   const container=$('shoppingResults');
   $('shoppingIntro').textContent=`Lucro estimado de ${money(profit)} entre ${formatDate(start)} e ${formatDate(target)}. Estes são os produtos cujo preço de referência cabe nesse orçamento:`;
   if(!(profit>0.01)){
@@ -433,7 +433,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    }
    if(item.category==='Eletrônicos'){
     const alchemazon=document.createElement('a');
-    const params=new URLSearchParams({product:item.name,amount:item.price.toFixed(2)});
+    const params=new URLSearchParams({product:item.name,amount:item.price.toFixed(2),deposit:principal.toFixed(2)});
     alchemazon.href='https://danimesq.github.io/alchemazon/?'+params.toString();
     alchemazon.target='_blank';alchemazon.rel='noopener noreferrer';
     alchemazon.textContent='Simular empréstimo no Alchemazon ↗';
@@ -492,7 +492,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    return `<tr><td>${label}</td><td>${money(a)}</td><td>${money(b)}</td><td class="${a>=b?'goodtext':''}">${money(a-b)}</td></tr>`;
   }).join('');
   $('cdiStatus').textContent=`Com CDI de ${pct(cdi)} a.a., o CDB 100% CDI equivale a aproximadamente ${pct(cdiDaily)} por dia útil, antes de impostos.`;
-  renderProductCatalog(rdbGain,start,target);
+  renderProductCatalog(rdbGain,start,target,p);
  }
  ids.forEach(id=>$(id).addEventListener('input',()=>{save();calculate()}));
  ['start','target'].forEach(id=>$(id).addEventListener('change',()=>{save();calculate()}));

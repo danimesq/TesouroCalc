@@ -86,7 +86,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 </section>
 <section class="panel" id="shoppingWidget">
  <h2>🛒 O que seu rendimento compra?</h2>
- <p class="note" id="shoppingIntro">Buscando produtos com preços próximos ou inferiores ao lucro projetado para o período selecionado…</p>
+ <p class="note" id="shoppingIntro">Compare seu rendimento com preços médios de referência de produtos do dia a dia.</p>
  <div id="shoppingResults" class="shopping-grid" aria-live="polite">
   <p class="note">Aguarde: consultando referências de preço.</p>
  </div>
@@ -97,6 +97,130 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <strong>Importante:</strong> isto é uma calculadora de estimativa, não uma consulta ao saldo da instituição. O rendimento de R$ 5,88 em um dia útil pode incluir arredondamento, horário de corte ou regras específicas do produto. O calendário é uma aproximação nacional e o valor futuro real pode divergir.
 </footer>
 </main>
+<script id="productCatalog" type="application/json">
+[
+  {
+    "id": "coffee-250g",
+    "name": "Café torrado e moído",
+    "detail": "Pacote de 250 g",
+    "price": 10.5,
+    "category": "Mercearia",
+    "source": "PreçoMelhor, mediana nacional de R$ 40,98/kg (nov/2026), convertida para 250 g",
+    "url": "https://www.precomelhor.com.br/relatorios/2026-11-cesta-basica.html",
+    "date": "2026-11"
+  },
+  {
+    "id": "milk-1l",
+    "name": "Leite UHT integral",
+    "detail": "Caixa de 1 litro",
+    "price": 5.79,
+    "category": "Mercearia",
+    "source": "PreçoMelhor, mediana nacional (nov/2026)",
+    "url": "https://www.precomelhor.com.br/relatorios/2026-11-cesta-basica.html",
+    "date": "2026-11"
+  },
+  {
+    "id": "rice-1kg",
+    "name": "Arroz branco",
+    "detail": "Pacote de 1 kg",
+    "price": 5.3,
+    "category": "Mercearia",
+    "source": "Média de referência nacional reportada para nov/2026",
+    "url": "https://inflacaodosalimentos.com.br/preco-dos-alimentos/",
+    "date": "2026-11"
+  },
+  {
+    "id": "soy-oil-900ml",
+    "name": "Óleo de soja",
+    "detail": "Garrafa de 900 ml",
+    "price": 7.99,
+    "category": "Mercearia",
+    "source": "PreçoMelhor, mediana nacional (nov/2026)",
+    "url": "https://www.precomelhor.com.br/relatorios/2026-11-cesta-basica.html",
+    "date": "2026-11"
+  },
+  {
+    "id": "beans-1kg",
+    "name": "Feijão",
+    "detail": "Pacote de 1 kg",
+    "price": 8.84,
+    "category": "Mercearia",
+    "source": "Média das capitais reportada para nov/2026",
+    "url": "https://inflacaodosalimentos.com.br/preco-dos-alimentos/",
+    "date": "2026-11"
+  },
+  {
+    "id": "sugar-1kg",
+    "name": "Açúcar",
+    "detail": "Pacote de 1 kg",
+    "price": 3.64,
+    "category": "Mercearia",
+    "source": "Média das capitais reportada para nov/2026",
+    "url": "https://inflacaodosalimentos.com.br/preco-dos-alimentos/",
+    "date": "2026-11"
+  },
+  {
+    "id": "mouse-usb",
+    "name": "Mouse USB básico",
+    "detail": "Modelo óptico com fio",
+    "price": 19.9,
+    "category": "Eletrônicos",
+    "source": "Estimativa central conservadora dentro da faixa de anúncios observada (R$ 9,99 a R$ 50; leitura de 09/12/2026)",
+    "url": "https://postoergonomico.com.br/guias/mouse-usb/",
+    "date": "2026-12-09"
+  },
+  {
+    "id": "wired-earphones",
+    "name": "Fone de ouvido com fio",
+    "detail": "Modelo intra-auricular básico",
+    "price": 21.65,
+    "category": "Eletrônicos",
+    "source": "Preço observado para modelo P2 com microfone no Mercado Livre (13/12/2026)",
+    "url": "https://www.mercadolivre.com.br/fone-de-ouvido-p2-microfone-e-controle-com-fio-nylon-reforcado-para-celular-notebook-pc-e-smartphone-cor-preto/p/MLB60709470",
+    "date": "2026-12-13"
+  },
+  {
+    "id": "pasta-500g",
+    "name": "Macarrão espaguete",
+    "detail": "Pacote de 500 g",
+    "price": 4.99,
+    "category": "Mercearia",
+    "source": "Preço observado em coleta de mercado (13/12/2026)",
+    "url": "https://radardosprodutos.com.br/dados/preco-mercado",
+    "date": "2026-12-13"
+  },
+  {
+    "id": "flour-1kg",
+    "name": "Farinha de trigo",
+    "detail": "Pacote de 1 kg",
+    "price": 5.99,
+    "category": "Mercearia",
+    "source": "Preço observado em coleta de mercado (13/12/2026)",
+    "url": "https://radardosprodutos.com.br/dados/preco-mercado",
+    "date": "2026-12-13"
+  },
+  {
+    "id": "detergent-500ml",
+    "name": "Detergente líquido",
+    "detail": "Frasco de 500 ml",
+    "price": 3.59,
+    "category": "Limpeza",
+    "source": "Preço observado em coleta de mercado (13/12/2026)",
+    "url": "https://radardosprodutos.com.br/dados/preco-mercado",
+    "date": "2026-12-13"
+  },
+  {
+    "id": "toilet-paper-12",
+    "name": "Papel higiênico",
+    "detail": "Pacote com 12 rolos",
+    "price": 10.99,
+    "category": "Higiene",
+    "source": "Preço observado em coleta de mercado (13/12/2026)",
+    "url": "https://radardosprodutos.com.br/dados/preco-mercado",
+    "date": "2026-12-13"
+  }
+]
+</script>
 <script>
 (() => {
  const $ = id => document.getElementById(id);
@@ -165,67 +289,47 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    $('storageStatus').textContent='✓ Configuração salva automaticamente neste navegador (localStorage).';$('storageStatus').className='status good';
   } catch(e){$('storageStatus').textContent='⚠ Este navegador não permite gravar localStorage neste endereço. Use Exportar configuração para guardar seus dados.';$('storageStatus').className='status warn';}
  }
- // Busca anúncios reais e filtra apenas os que cabem no lucro estimado do período.
- let shoppingTimer=null, shoppingController=null, lastShoppingKey='';
- const productQueries=['café 250g','leite 1 litro','arroz 1kg','óleo de soja 900ml','mouse usb','fone de ouvido'];
+ // Catálogo estático: preços de referência incorporados ao HTML em JSON.
+ // A antiga integração com a API do Mercado Livre foi desativada.
+ /*
+  INTEGRAÇÃO ANTIGA DESATIVADA:
+  const response = await fetch('https://api.mercadolibre.com/sites/MLB/search?q=...');
+  const data = await response.json();
+  // Não fazemos mais requisições nem dependemos de API para exibir produtos.
+ */
+ const productCatalog = JSON.parse($('productCatalog').textContent);
  const formatDate = value => parseDate(value).toLocaleDateString('pt-BR',{timeZone:'UTC'});
  function renderShoppingMessage(message){
   $('shoppingResults').replaceChildren();
   const p=document.createElement('p');p.className='note';p.textContent=message;
   $('shoppingResults').appendChild(p);
  }
- function scheduleShoppingLookup(profit,start,target){
-  const key=[profit.toFixed(2),start,target].join('|');
-  $('shoppingIntro').textContent=`Lucro estimado de ${money(profit)} entre ${formatDate(start)} e ${formatDate(target)}. Procurando produtos que custem até esse valor…`;
-  if(key===lastShoppingKey) return;
-  clearTimeout(shoppingTimer);
-  shoppingTimer=setTimeout(()=>lookupComparableProducts(profit,key),650);
- }
- async function lookupComparableProducts(profit,key){
-  if(shoppingController) shoppingController.abort();
-  shoppingController=new AbortController();
-  const signal=shoppingController.signal;
-  lastShoppingKey=key;
+ function renderProductCatalog(profit,start,target){
+  const container=$('shoppingResults');
+  $('shoppingIntro').textContent=`Lucro estimado de ${money(profit)} entre ${formatDate(start)} e ${formatDate(target)}. Estes são os produtos cujo preço de referência cabe nesse orçamento:`;
   if(!(profit>0.01)){
-   renderShoppingMessage('Ainda não há lucro positivo nesse intervalo para comparar com preços de produtos.');
+   renderShoppingMessage('Ainda não há lucro positivo nesse intervalo para comparar com os preços do catálogo.');
    return;
   }
-  renderShoppingMessage('Consultando anúncios do Mercado Livre…');
-  try{
-   const batches=await Promise.all(productQueries.map(async query=>{
-    const url=new URL('https://api.mercadolibre.com/sites/MLB/search');
-    url.searchParams.set('q',query);url.searchParams.set('limit','12');
-    const response=await fetch(url,{signal,headers:{'Accept':'application/json'}});
-    if(!response.ok) throw new Error('API respondeu HTTP '+response.status);
-    const data=await response.json();
-    return (data.results||[]).map(item=>({...item,searchQuery:query}));
-   }));
-   const unique=new Map();
-   for(const item of batches.flat()){
-    const price=Number(item.price);
-    if(!Number.isFinite(price)||price<=0||price>profit||!item.permalink||!item.title) continue;
-    if(!unique.has(item.id||item.permalink)) unique.set(item.id||item.permalink,item);
-   }
-   const matches=[...unique.values()].sort((a,b)=>Number(b.price)-Number(a.price)).slice(0,8);
-   const container=$('shoppingResults');container.replaceChildren();
-   if(!matches.length){
-    renderShoppingMessage('Não encontrei anúncios dentro desse orçamento nas categorias consultadas. Tente um período com lucro maior.');
-    $('shoppingStatus').textContent='Busca feita agora. Os resultados dependem da disponibilidade e das restrições da API.';
-    return;
-   }
-   for(const item of matches){
-    const card=document.createElement('article');card.className='product-card';
-    const link=document.createElement('a');link.href=item.permalink;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title;
-    const price=document.createElement('strong');price.textContent=money(Number(item.price));
-    const detail=document.createElement('small');detail.textContent=`Busca: ${item.searchQuery} · ${item.seller?.nickname||'Mercado Livre'}`;
-    card.append(link,price,detail);container.appendChild(card);
-   }
-   $('shoppingStatus').textContent=`Atualizado em ${new Date().toLocaleString('pt-BR')}. ${matches.length} anúncio(s) encontrados até o valor do lucro estimado. Frete não incluído.`;
-  }catch(error){
-   if(error.name==='AbortError') return;
-   renderShoppingMessage('Não foi possível consultar os preços agora. A API pode estar indisponível ou bloquear a consulta direta pelo navegador. Tente novamente mais tarde.');
-   $('shoppingStatus').textContent='Falha na consulta: '+error.message+'. Nenhum preço foi inventado ou exibido como atual.';
+  const matches=productCatalog
+   .filter(item=>Number.isFinite(item.price)&&item.price<=profit)
+   .sort((a,b)=>b.price-a.price);
+  container.replaceChildren();
+  if(!matches.length){
+   renderShoppingMessage('Seu rendimento ainda não alcança o preço de referência do produto mais barato do catálogo. Continue acompanhando a projeção!');
+   return;
   }
+  for(const item of matches){
+   const card=document.createElement('article');card.className='product-card';
+   const title=document.createElement('strong');title.textContent=item.name;
+   const detail=document.createElement('small');detail.textContent=item.detail+' · '+item.category;
+   const price=document.createElement('strong');price.textContent=money(item.price);
+   const source=document.createElement('a');source.href=item.url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Ver fonte do preço';
+   const date=document.createElement('small');date.textContent='Referência: '+item.date;
+   card.append(title,detail,price,source,date);
+   container.appendChild(card);
+  }
+  $('shoppingStatus').textContent=`${matches.length} de ${productCatalog.length} produtos cabem no rendimento estimado. Catálogo local: nenhuma API foi consultada.`;
  }
  function calculate(){
   const p=num('principal'), gain=num('observed'), cdi=num('cdi')/100, bd=num('businessDays');
@@ -259,7 +363,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    return `<tr><td>${label}</td><td>${money(a)}</td><td>${money(b)}</td><td class="${a>=b?'goodtext':''}">${money(a-b)}</td></tr>`;
   }).join('');
   $('cdiStatus').textContent=`Com CDI de ${pct(cdi)} a.a., o CDB 100% CDI equivale a aproximadamente ${pct(cdiDaily)} por dia útil, antes de impostos.`;
-  scheduleShoppingLookup(rdbGain,start,target);
+  renderProductCatalog(rdbGain,start,target);
  }
  ids.forEach(id=>$(id).addEventListener('input',()=>{save();calculate()}));
  ['start','target'].forEach(id=>$(id).addEventListener('change',()=>{save();calculate()}));

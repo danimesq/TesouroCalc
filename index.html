@@ -65,7 +65,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  <div class="metric-grid">
   <div class="metric"><small>Data de referência</small><strong id="days">—</strong></div>
   <div class="metric"><small>Rendimento acumulado</small><strong id="profit">—</strong></div>
-  <div class="metric"><small>Saldo estimado</small><strong id="total">—</strong></div>
+  <div class="metric"><small>Saldo estimado acumulado</small><strong id="total">—</strong></div>
+  <div class="metric"><small>Rendimento estimado já refletido no app</small><strong id="visibleProfit">—</strong></div>
  </div>
  <p class="note" id="projectionNote"></p>
 </section>
@@ -458,7 +459,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    return parsed.getUTCFullYear()===year && parsed.getUTCMonth()+1===month && parsed.getUTCDate()===day;
   };
   if(!(p>0) || !(gain>=0) || !(bd>0) || !Number.isFinite(cdi) || !validDate(start) || !validDate(target)){
-   ['hour','day','week','month','year','dailyRate','days','profit','total','rdbAnnual','cdbDaily','rateDiff'].forEach(id=>$(id).textContent='—');
+   ['hour','day','week','month','year','dailyRate','days','profit','total','visibleProfit','rdbAnnual','cdbDaily','rateDiff'].forEach(id=>$(id).textContent='—');
    $('projectionNote').textContent='Confira o valor depositado, o rendimento, o CDI e as duas datas. Use datas válidas no formato do seletor.';
    $('comparison').replaceChildren();
    renderShoppingMessage('Informe valores e datas válidos para comparar os produtos com o rendimento.');
@@ -470,6 +471,16 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
   const startDate=parseDate(start), targetDate=parseDate(target);
   const calendarDays=Math.max(0,Math.round((targetDate-startDate)/86400000));
   const businessDays=countBusinessDays(startDate,targetDate);
+  // O Nubank normalmente mostra no app o rendimento do último dia útil anterior.
+  // Se a data de referência cair em fim de semana/feriado, recua até o último dia útil.
+  function previousBusinessDay(date){
+   let previous=addDays(date,-1);
+   while(!isBankBusinessDay(previous)) previous=addDays(previous,-1);
+   return previous;
+  }
+  const visibleThrough=previousBusinessDay(targetDate);
+  const visibleBusinessDays=countBusinessDays(startDate,visibleThrough);
+  const visibleGain=p*(Math.pow(1+daily,visibleBusinessDays)-1);
   const rdbTotal=p*Math.pow(1+daily,businessDays);
   const rdbGain=rdbTotal-p;
   const cdbTotal=p*Math.pow(1+cdiDaily,businessDays);
@@ -481,7 +492,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
   $('dailyRate').textContent=pct(daily);
   $('days').textContent=businessDays.toLocaleString('pt-BR')+' dias úteis';
   $('profit').textContent=money(rdbGain); $('total').textContent=money(rdbTotal);
-  $('projectionNote').textContent=`De ${parseDate(start).toLocaleDateString('pt-BR',{timeZone:'UTC'})} até ${parseDate(target).toLocaleDateString('pt-BR',{timeZone:'UTC'})}: ${calendarDays} dias corridos no calendário, dos quais ${businessDays} são dias úteis bancários considerados na capitalização.`;
+  $('visibleProfit').textContent=money(visibleGain);
+  $('projectionNote').textContent=`De ${parseDate(start).toLocaleDateString('pt-BR',{timeZone:'UTC'})} até ${parseDate(target).toLocaleDateString('pt-BR',{timeZone:'UTC'})}: ${calendarDays} dias corridos, dos quais ${businessDays} são dias úteis considerados na capitalização. O rendimento estimado já refletido no app considera apenas até ${visibleThrough.toLocaleDateString('pt-BR',{timeZone:'UTC'})}, último dia útil anterior à data de referência.`;
   $('rdbAnnual').textContent=pct(rdbAnnual);
   $('cdbDaily').textContent=pct(cdiDaily);
   $('rateDiff').textContent=pct(rdbAnnual-cdi);

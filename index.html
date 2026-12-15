@@ -70,6 +70,34 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  </div>
  <p class="note" id="projectionNote"></p>
 </section>
+<section class="panel" id="withdrawalCalculator">
+ <h2>🏦 Calculadora de resgate líquido</h2>
+ <p class="note">Estimativa do valor que chega à conta após IOF e IR, usando o saldo projetado, o rendimento observado e a data inicial informada acima.</p>
+ <div class="grid">
+  <div class="metric">
+   <h2>💸 Quero resgatar um valor específico</h2>
+   <label for="withdrawGross">Valor bruto do resgate (R$)</label>
+   <input id="withdrawGross" type="number" min="0" step="0.01" value="100">
+   <div class="metric-grid" style="margin-top:12px">
+    <div class="metric"><small>Você recebe líquido</small><strong id="withdrawNet">—</strong></div>
+    <div class="metric"><small>IOF estimado</small><strong id="withdrawIof">—</strong></div>
+    <div class="metric"><small>IR estimado</small><strong id="withdrawIr">—</strong></div>
+   </div>
+  </div>
+  <div class="metric">
+   <h2>🎯 Quero receber um valor líquido</h2>
+   <label for="withdrawDesiredNet">Quanto quero receber (R$)</label>
+   <input id="withdrawDesiredNet" type="number" min="0" step="0.01" value="100">
+   <div class="metric-grid" style="margin-top:12px">
+    <div class="metric"><small>Precisa resgatar (bruto)</small><strong id="withdrawRequiredGross">—</strong></div>
+    <div class="metric"><small>IOF estimado</small><strong id="withdrawRequiredIof">—</strong></div>
+    <div class="metric"><small>IR estimado</small><strong id="withdrawRequiredIr">—</strong></div>
+   </div>
+  </div>
+ </div>
+ <div class="status" id="withdrawalStatus">Os cálculos são estimativas. O Nubank pode calcular o resgate por aplicação/lote, com datas e rendimentos próprios.</div>
+ <p class="note">A simulação distribui proporcionalmente principal e rendimento sobre o saldo projetado. Para resgates parciais de aplicações com depósitos em datas diferentes, o resultado real pode variar.</p>
+</section>
 <section class="panel">
  <h2>🆚 RDB observado × CDB a 100% CDI</h2>
  <div class="metric-grid">
@@ -447,6 +475,49 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
   }
   $('shoppingStatus').textContent=`${matches.length} de ${productCatalog.length} produtos cabem no rendimento estimado. Catálogo local: nenhuma API foi consultada.`;
  }
+ // Estima IOF e IR de um resgate de renda fixa na data escolhida.
+ function calculateWithdrawal(p, total, gain, startDate, targetDate){
+  const elapsedDays=Math.max(0,Math.floor((targetDate-startDate)/86400000));
+  const iofTable=[0,96,93,90,86,83,80,76,73,70,66,63,60,56,53,50,46,43,40,36,33,30,26,23,20,16,13,10,6,3,0];
+  const iofRate=elapsedDays<30 ? (iofTable[elapsedDays]||0)/100 : 0;
+  const irRate=elapsedDays<=180 ? 0.225 : elapsedDays<=360 ? 0.20 : elapsedDays<=720 ? 0.175 : 0.15;
+  const profitShare=total>0 ? Math.max(0,gain/total) : 0;
+  const estimate=gross=>{
+   const taxableProfit=Math.max(0,gross*profitShare);
+   const iof=taxableProfit*iofRate;
+   const ir=Math.max(0,taxableProfit-iof)*irRate;
+   return {gross,iof,ir,net:gross-iof-ir};
+  };
+  return {elapsedDays,iofRate,irRate,profitShare,estimate};
+ }
+ function renderWithdrawalCalculator(p,total,gain,startDate,targetDate){
+  const calc=calculateWithdrawal(p,total,gain,startDate,targetDate);
+  const grossInput=Number($('withdrawGross').value);
+  const desiredNet=Number($('withdrawDesiredNet').value);
+  const maxNet=calc.estimate(total).net;
+  if(!Number.isFinite(grossInput)||grossInput<0||!Number.isFinite(desiredNet)||desiredNet<0){
+   ['withdrawNet','withdrawIof','withdrawIr','withdrawRequiredGross','withdrawRequiredIof','withdrawRequiredIr'].forEach(id=>$(id).textContent='—');
+   $('withdrawalStatus').textContent='Informe valores iguais ou maiores que zero.';
+   return;
+  }
+  const actual=calc.estimate(Math.min(grossInput,total));
+  $('withdrawNet').textContent=money(actual.net);
+  $('withdrawIof').textContent=money(actual.iof);
+  $('withdrawIr').textContent=money(actual.ir);
+  const taxFraction=calc.profitShare*(calc.iofRate+(1-calc.iofRate)*calc.irRate);
+  const requiredGross=taxFraction<1 ? desiredNet/(1-taxFraction) : Infinity;
+  if(desiredNet>maxNet+0.005 || requiredGross>total+0.005){
+   $('withdrawRequiredGross').textContent='Indisponível';
+   $('withdrawRequiredIof').textContent='—';
+   $('withdrawRequiredIr').textContent='—';
+  }else{
+   const required=calc.estimate(requiredGross);
+   $('withdrawRequiredGross').textContent=money(required.gross);
+   $('withdrawRequiredIof').textContent=money(required.iof);
+   $('withdrawRequiredIr').textContent=money(required.ir);
+  }
+  $('withdrawalStatus').textContent=`Prazo estimado: ${calc.elapsedDays} dias corridos. IOF: ${pct(calc.iofRate)}; IR: ${pct(calc.irRate)} sobre o rendimento após IOF. Disponível líquido estimado para resgate total: ${money(maxNet)}.`;
+ }
  function calculate(){
   const p=num('principal'), gain=num('observed'), cdi=num('cdi')/100, bd=num('businessDays');
   const start=$('start').value, target=$('target').value;
@@ -504,8 +575,17 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
    return `<tr><td>${label}</td><td>${money(a)}</td><td>${money(b)}</td><td class="${a>=b?'goodtext':''}">${money(a-b)}</td></tr>`;
   }).join('');
   $('cdiStatus').textContent=`Com CDI de ${pct(cdi)} a.a., o CDB 100% CDI equivale a aproximadamente ${pct(cdiDaily)} por dia útil, antes de impostos.`;
+  renderWithdrawalCalculator(p,rdbTotal,rdbGain,startDate,targetDate);
   renderProductCatalog(rdbGain,start,target,p);
  }
+ ['withdrawGross','withdrawDesiredNet'].forEach(id=>$(id).addEventListener('input',()=>{
+  const p=num('principal'), gain=num('observed'), start=$('start').value, target=$('target').value;
+  if(p>0 && gain>=0 && start && target){
+   const daily=gain/p, startDate=parseDate(start), targetDate=parseDate(target);
+   const total=p*Math.pow(1+daily,countBusinessDays(startDate,targetDate));
+   renderWithdrawalCalculator(p,total,total-p,startDate,targetDate);
+  }
+ }));
  ids.forEach(id=>$(id).addEventListener('input',()=>{save();calculate()}));
  ['start','target'].forEach(id=>$(id).addEventListener('change',()=>{save();calculate()}));
  $('reset').addEventListener('click',()=>{for(const [k,v] of Object.entries(initial))$(k).value=v;$('start').value=localToday;$('target').value=localToday;save();calculate()});

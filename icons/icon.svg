@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#10131b"/>
+  <rect x="42" y="42" width="428" height="428" rx="88" fill="#191f2b" stroke="#9ce6c1" stroke-width="12"/>
+  <path d="M128 354h256" stroke="#303b4d" stroke-width="18" stroke-linecap="round"/>
+  <path d="M150 318l70-78 61 36 90-112" fill="none" stroke="#9ce6c1" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M324 164h48v48" fill="none" stroke="#9ce6c1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="318" r="13" fill="#a9c7ff"/><circle cx="220" cy="240" r="13" fill="#a9c7ff"/><circle cx="281" cy="276" r="13" fill="#a9c7ff"/>
+  <text x="256" y="418" text-anchor="middle" font-family="system-ui,sans-serif" font-size="54" font-weight="800" fill="#eef3fb">RDB</text>
+</svg>

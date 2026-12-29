@@ -51,3 +51,7 @@ Ao publicar alterações futuras, incremente o sufixo de `CACHE_NAME` em `sw.js`
 ## Diagnóstico e instalação no Android
 
 A página inclui um diagnóstico opcional: abra o endereço do app com `?pwa-debug=1` para verificar HTTPS, carregamento do manifesto, resposta e decodificação dos ícones PNG, escopo e Service Worker. O evento de instalação depende também das decisões e critérios do navegador; a ausência do evento não deve ser interpretada isoladamente como prova de erro.
+
+## Domínio e instalação
+
+O manifesto usa caminhos relativos (`./`) para que `id`, `start_url`, `scope` e ícones acompanhem a origem em que este aplicativo for publicado, inclusive em subpastas de domínios personalizados. Para instalação PWA, abra a página por HTTPS; HTTP comum não é um contexto seguro e não permite Service Workers.

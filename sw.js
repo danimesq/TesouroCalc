@@ -1,7 +1,7 @@
 "use strict";
 
 // Cache versionado: altere o sufixo ao publicar uma nova versão do app shell.
-const CACHE_NAME = "tesouro-calc-v3";
+const CACHE_NAME = "tesouro-calc-v4";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", event => {

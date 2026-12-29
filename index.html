@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#10131b">
+<meta name="description" content="Calculadora local de rendimento RDB, CDB e resgate líquido, com projeções offline.">
+<meta name="application-name" content="TesouroCalc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <title>RDB Resgate Imediato · Calculadora</title>
 <style>
 :root{color-scheme:dark;--bg:#10131b;--panel:#191f2b;--panel2:#202939;--text:#eef3fb;--muted:#aab6c8;--line:#303b4d;--accent:#9ce6c1;--accent2:#a9c7ff;--warn:#ffd28a;--bad:#ff9b9b}
@@ -25,6 +32,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  <span class="tag">CALCULADORA LOCAL · SEM SERVIDOR</span>
  <h1>RDB Resgate Imediato</h1>
  <p>Projeção do rendimento observado, comparação com CDB a 100% do CDI e estimativa do saldo em uma data futura.</p>
+ <button id="installApp" type="button" hidden style="margin-top:12px">Instalar aplicativo</button>
 </header>
 <section class="grid">
  <div class="panel">
@@ -594,6 +602,25 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());ids.forEach(id=>{if(data[id]!==undefined)$(id).value=data[id]});save();calculate()}catch(err){alert('Não foi possível importar esse arquivo JSON.')}e.target.value=''});
  save(); calculate();
 })();
+
+// Registra o cache offline e oferece instalação quando o navegador permitir.
+if ("serviceWorker" in navigator) {
+ window.addEventListener("load", () => {
+  navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Falha ao ativar modo offline:", error));
+ });
+}
+let installPrompt = null;
+const installButton = document.getElementById("installApp");
+window.addEventListener("beforeinstallprompt", event => {
+ event.preventDefault(); installPrompt = event; installButton.hidden = false;
+});
+installButton.addEventListener("click", async () => {
+ if (!installPrompt) return;
+ installPrompt.prompt();
+ await installPrompt.userChoice;
+ installPrompt = null; installButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => { installPrompt = null; installButton.hidden = true; });
 </script>
 </body>
 </html>

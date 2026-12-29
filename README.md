@@ -35,3 +35,15 @@ A estimativa usa as tabelas regressivas de renda fixa:
 Os impostos são estimados somente sobre a parcela de rendimento do resgate. O IOF é descontado primeiro, e o IR é calculado sobre o rendimento restante após o IOF.
 
 **Limitação importante:** o simulador considera um único prazo de aplicação e distribui principal e rendimento proporcionalmente no resgate parcial. Se o saldo real vier de vários depósitos/RDBs com datas diferentes, o Nubank pode aplicar a tributação por lote, e o resultado efetivo será diferente. Confira o valor líquido apresentado pelo próprio aplicativo antes de confirmar o resgate.
+
+## PWA e uso offline
+
+O projeto também pode ser instalado como aplicativo (PWA) quando publicado em HTTPS, por exemplo pelo GitHub Pages. Abra o site uma primeira vez com internet para o service worker armazenar o app shell. Depois disso, a calculadora e o catálogo local ficam disponíveis sem conexão.
+
+- `manifest.webmanifest`: nome, cores, modo standalone e ícone do aplicativo.
+- `sw.js`: cache versionado dos arquivos locais; não intercepta links nem páginas externas.
+- `icons/icon.svg`: ícone vetorial do aplicativo.
+
+No Android/Chrome, use o botão **Instalar aplicativo** quando aparecer ou o menu do navegador > **Instalar app / Adicionar à tela inicial**. O primeiro acesso precisa de conexão. As configurações continuam no `localStorage` do navegador e os arquivos JSON continuam sendo exportados/importados manualmente. O cache offline não sincroniza dados entre dispositivos.
+
+Ao publicar alterações futuras, incremente o sufixo de `CACHE_NAME` em `sw.js` para invalidar o cache antigo.

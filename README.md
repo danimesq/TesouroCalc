@@ -47,3 +47,7 @@ O projeto também pode ser instalado como aplicativo (PWA) quando publicado em H
 No Android/Chrome, use o botão **Instalar aplicativo** quando aparecer ou o menu do navegador > **Instalar app / Adicionar à tela inicial**. O primeiro acesso precisa de conexão. As configurações continuam no `localStorage` do navegador e os arquivos JSON continuam sendo exportados/importados manualmente. O cache offline não sincroniza dados entre dispositivos.
 
 Ao publicar alterações futuras, incremente o sufixo de `CACHE_NAME` em `sw.js` para invalidar o cache antigo.
+
+## Diagnóstico e instalação no Android
+
+A página inclui um diagnóstico opcional: abra o endereço do app com `?pwa-debug=1` para verificar HTTPS, carregamento do manifesto, resposta e decodificação dos ícones PNG, escopo e Service Worker. O evento de instalação depende também das decisões e critérios do navegador; a ausência do evento não deve ser interpretada isoladamente como prova de erro.

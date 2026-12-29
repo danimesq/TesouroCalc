@@ -9,7 +9,9 @@
 <meta name="application-name" content="TesouroCalc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <title>RDB Resgate Imediato · Calculadora</title>
 <style>
@@ -612,7 +614,7 @@ if ("serviceWorker" in navigator) {
 let installPrompt = null;
 const installButton = document.getElementById("installApp");
 window.addEventListener("beforeinstallprompt", event => {
- event.preventDefault(); installPrompt = event; installButton.hidden = false;
+ event.preventDefault(); window.__pwaInstallPromptSeen = true; installPrompt = event; installButton.hidden = false;
 });
 installButton.addEventListener("click", async () => {
  if (!installPrompt) return;
@@ -622,5 +624,69 @@ installButton.addEventListener("click", async () => {
 });
 window.addEventListener("appinstalled", () => { installPrompt = null; installButton.hidden = true; });
 </script>
+
+<details id="pwaDebug" hidden style="margin:18px;padding:14px;border:1px solid #8a8a8a;border-radius:12px;background:rgba(127,127,127,.08)">
+  <summary style="cursor:pointer;font-weight:700">Diagnóstico PWA (modo técnico)</summary>
+  <p style="font-size:.85rem;opacity:.8">Compartilhe este quadro caso o Chrome continue oferecendo apenas atalho.</p>
+  <div id="pwaDebugRows" style="font:13px/1.55 monospace;overflow-wrap:anywhere"></div>
+  <p id="pwaPromptState" style="font-size:.85rem;font-weight:700">Evento de instalação: aguardando o Chrome.</p>
+</details>
+<script>
+(function () {
+  if (!new URLSearchParams(location.search).has("pwa-debug")) return;
+  var panel = document.getElementById("pwaDebug");
+  var rows = document.getElementById("pwaDebugRows");
+  var promptState = document.getElementById("pwaPromptState");
+  panel.hidden = false;
+  function row(label, value) {
+    var p = document.createElement("p"); p.style.margin = "5px 0";
+    p.textContent = label + ": " + value; rows.appendChild(p);
+  }
+  window.addEventListener("beforeinstallprompt", function () {
+    promptState.textContent = "Evento beforeinstallprompt: SIM, o Chrome liberou a instalação.";
+  });
+  window.addEventListener("appinstalled", function () {
+    promptState.textContent = "Evento appinstalled: instalação confirmada pelo navegador.";
+  });
+  row("URL", location.href);
+  row("HTTPS / contexto seguro", location.protocol === "https:" && window.isSecureContext ? "OK" : "FALHOU");
+  row("Navegador", navigator.userAgent);
+  (async function () {
+    try {
+      var link = document.querySelector('link[rel="manifest"]');
+      if (!link) throw new Error("link rel=manifest não encontrado");
+      var response = await fetch(link.href, {cache:"no-store"});
+      row("Manifest HTTP", response.status + " · " + (response.headers.get("content-type") || "sem Content-Type"));
+      if (!response.ok) throw new Error("Manifest não respondeu HTTP 200");
+      var manifest = await response.json();
+      row("Nome / display", (manifest.name || manifest.short_name || "sem nome") + " · " + manifest.display);
+      var start = new URL(manifest.start_url, link.href);
+      var scope = new URL(manifest.scope || "./", link.href);
+      row("Start URL same-origin", start.origin === location.origin ? "OK · " + start.href : "FALHOU · " + start.href);
+      row("Scope same-origin", scope.origin === location.origin ? "OK · " + scope.href : "FALHOU · " + scope.href);
+      var icons = (manifest.icons || []).filter(function (icon) { return icon.type === "image/png"; });
+      row("Ícones PNG declarados", String(icons.length));
+      for (var i = 0; i < icons.length; i++) {
+        var icon = icons[i], url = new URL(icon.src, link.href);
+        var iconResponse = await fetch(url.href, {cache:"no-store"});
+        if (!iconResponse.ok) { row("Ícone " + icon.sizes, "HTTP " + iconResponse.status + " · " + url.href); continue; }
+        var bitmap = await createImageBitmap(await iconResponse.blob());
+        var actual = bitmap.width + "x" + bitmap.height;
+        var declared = (icon.sizes || "").split(/\s+/).indexOf(actual) !== -1;
+        row("Ícone " + icon.sizes, actual + " · decodificado · " + (declared ? "tamanho confere" : "TAMANHO NÃO CONFERE"));
+        bitmap.close();
+      }
+      if ("serviceWorker" in navigator) {
+        var registration = await navigator.serviceWorker.register("./sw.js");
+        row("Service Worker", registration.scope + " · " + (registration.active ? registration.active.state : "registrado, aguardando ativação"));
+      } else row("Service Worker", "API indisponível neste navegador");
+      row("display-mode standalone", matchMedia("(display-mode: standalone)").matches ? "SIM" : "NÃO (aba do navegador)");
+    } catch (error) { row("ERRO DE DIAGNÓSTICO", error && error.message ? error.message : String(error)); }
+    if (!window.__pwaInstallPromptSeen) promptState.textContent = "Evento beforeinstallprompt: ainda não recebido. Isso não prova falha por si só; o Chrome também aplica critérios próprios de promoção.";
+    else promptState.textContent = "Evento beforeinstallprompt: SIM, o Chrome liberou a instalação.";
+  })();
+})();
+</script>
+
 </body>
 </html>

@@ -1,12 +1,15 @@
 "use strict";
 
-// Cache versionado do app shell. A versão muda para substituir o cache antigo.
-const CACHE_NAME = "tesouro-calc-v2";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"];
+// Cache versionado: altere o sufixo ao publicar uma nova versão do app shell.
+const CACHE_NAME = "tesouro-calc-v3";
+const APP_SHELL = ["./", "./index.html", "./manifest.json", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_SHELL);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
@@ -17,10 +20,9 @@ self.addEventListener("activate", event => {
   })());
 });
 
-// Cache-first para arquivos locais; recursos externos não são interceptados.
+// Cache-first para o app shell; recursos externos não são interceptados.
 self.addEventListener("fetch", event => {
-  const request = event.request;
-  const url = new URL(request.url);
+  const request = event.request, url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
